@@ -51,7 +51,7 @@ These are the defaults as implemented:
 ```lua
 {
   directory = "~/notes",   -- where notes live (git repo root; created if missing)
-  paths = {},              -- subdirs to manage as note contexts (e.g. {"journal", "work"})
+  paths = {},              -- subdirs to manage as note contexts (e.g. {"journal", {"work", key = "<leader>nw"}})
   -- daily_dir = nil,      -- deprecated: use paths = {"subdir"} instead
   file_extension = ".md",  -- extension for notes
   auto_sync = false,       -- run :NotesSync automatically on save for notes buffers
@@ -104,7 +104,7 @@ require(“notes”).setup({
 ## Commands
 
 - `:NotesToday [subdir]`
-  Create/open today’s note `YYYY-MM-DD.md` in the active path.
+  Create/open today’s note `YYYY-MM-DD.md` in the active path. Completes configured path names.
   - With an argument, uses that **subdir override**: `:NotesToday work` → `work/YYYY-MM-DD.md`.
   - Without an argument, uses the active path (see [Multi-path](#multi-path)).
 
@@ -149,6 +149,26 @@ require("notes").setup({
   matches, the first path is used.
 - Commands like `:NotesToday`, `:Notes`, and `:NotesCapture` all operate on the active path.
 - `daily_dir` still works for single-subdir setups but is deprecated; prefer `paths = {"subdir"}`.
+
+### Per-path keys
+
+An entry can be a table with a `key`, which maps that key to today's note in that path, wherever
+you are:
+
+```lua
+require("notes").setup({
+  paths = {
+    "log",                                -- first entry: the default for <leader>nt
+    { "work",      key = "<leader>nw" },
+    { "journal",   key = "<leader>nj" },
+    { "gratitude", key = "<leader>nG" },
+  },
+})
+```
+
+Plain strings and tables can be mixed. Per-path keys are mapped even with `map_keys = false`, since
+they are set explicitly. Take care not to reuse the default keys (`<leader>ng` is grep).
+`:NotesToday` completes configured path names.
 
 ---
 

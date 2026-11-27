@@ -2,6 +2,20 @@ local M = {}
 
 function M.apply()
   local cfg = require('notes.config').get()
+
+  -- Per-path keys are explicit opt-in, so they are mapped even when map_keys is false.
+  for _, entry in ipairs(require('notes.paths').entries()) do
+    if entry.key then
+      vim.keymap.set('n', entry.key, function()
+        require('notes.note').daily_open_today(entry.name)
+      end, {
+        desc = "Open or create today's " .. entry.name .. ' note',
+        noremap = true,
+        silent = true,
+      })
+    end
+  end
+
   if not cfg.map_keys then
     return
   end

@@ -11,6 +11,15 @@ function M.register()
   end, {
     desc = 'Open or create a note for today',
     nargs = '?',
+    complete = function(arglead)
+      local names = {}
+      for _, e in ipairs(require('notes.paths').entries()) do
+        if e.name:sub(1, #arglead) == arglead then
+          table.insert(names, e.name)
+        end
+      end
+      return names
+    end,
   })
 
   vim.api.nvim_create_user_command('NotesDate', function(args)
@@ -21,7 +30,7 @@ function M.register()
   })
 
   vim.api.nvim_create_user_command('NotesCapture', function(args)
-    local note = require('notes.note')
+    local note = require 'notes.note'
     if args.range > 0 then
       local lines = vim.api.nvim_buf_get_lines(0, args.line1 - 1, args.line2, false)
       note.capture(table.concat(lines, '\n'))

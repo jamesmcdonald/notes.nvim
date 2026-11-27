@@ -1,4 +1,4 @@
-local state = { dir = nil, paths = {} }
+local state = { dir = nil, paths = {}, entries = {} }
 
 local M = {}
 
@@ -28,11 +28,21 @@ function M._resolve_paths()
   state.dir = dir
 
   state.paths = {}
+  state.entries = {}
   if cfg.paths and #cfg.paths > 0 then
-    for _, subpath in ipairs(cfg.paths) do
-      local fullpath = resolve_and_mkdir(vim.fs.joinpath(dir, subpath))
+    for _, entry in ipairs(cfg.paths) do
+      -- Each entry is either 'subdir' or { 'subdir', key = '<leader>..' }
+      local subpath = type(entry) == 'table' and entry[1] or entry
+      local fullpath = type(subpath) == 'string' and resolve_and_mkdir(vim.fs.joinpath(dir, subpath))
       if fullpath then
         table.insert(state.paths, fullpath)
+        table.insert(state.entries, {
+          name = subpath,
+          path = fullpath,
+          key = type(entry) == 'table' and entry.key or nil,
+        })
+      else
+        vim.notify('notes: invalid paths entry: ' .. vim.inspect(entry), vim.log.levels.ERROR)
       end
     end
   else
@@ -50,6 +60,12 @@ function M._resolve_paths()
 end
 
 M._resolve_dir = M._resolve_paths
+
+--- Return the configured note paths as a list of { name, path, key? }.
+--- @return { name: string, path: string, key: string|nil }[]
+function M.entries()
+  return state.entries
+end
 
 --- Return the notes root path (git repo root), or nil if not set.
 --- @return string|nil
