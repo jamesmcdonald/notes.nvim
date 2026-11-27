@@ -16,14 +16,14 @@ function M.apply()
   end
   if keymaps.open_yesterday then
     vim.keymap.set('n', keymaps.open_yesterday, require('notes.note').daily_open_yesterday, {
-      desc = "Open yesterday's note (from a dated file)",
+      desc = 'Open previous dated note',
       noremap = true,
       silent = true,
     })
   end
   if keymaps.open_tomorrow then
     vim.keymap.set('n', keymaps.open_tomorrow, require('notes.note').daily_open_tomorrow, {
-      desc = "Open tomorrow's note (from a dated file)",
+      desc = 'Open next dated note',
       noremap = true,
       silent = true,
     })

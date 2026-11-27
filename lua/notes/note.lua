@@ -70,26 +70,47 @@ function M.daily_open_adjacent(forward)
   local dirname = vim.fs.dirname(bufname)
   local basename = vim.fs.basename(bufname)
   local _, _, prefix, datebit, suffix = string.find(basename, '^(.*)(%d%d%d%d%-%d%d%-%d%d)(.*)$')
-  local date = vim.fn.strptime('%Y-%m-%d', datebit)
-  if date == 0 then
+  if not datebit or vim.fn.strptime('%Y-%m-%d', datebit) == 0 then
     vim.notify('Current buffer is not a date-named note', vim.log.levels.ERROR)
     return
   end
-  if forward then
-    date = date + 24 * 60 * 60
-  else
-    date = date - 24 * 60 * 60
+
+  -- Find the nearest existing note in the same directory with the same
+  -- prefix/suffix. ISO dates sort lexically, so string comparison is enough.
+  local nearest
+  for name, type in vim.fs.dir(dirname) do
+    if type == 'file' and name:sub(1, #prefix) == prefix then
+      local d = name:sub(#prefix + 1, #prefix + 10)
+      if
+        name:sub(#prefix + 11) == suffix
+        and d:match '^%d%d%d%d%-%d%d%-%d%d$'
+        and (forward and d > datebit or not forward and d < datebit)
+        and (not nearest or (forward and d < nearest or not forward and d > nearest))
+      then
+        nearest = d
+      end
+    end
   end
-  local name = vim.fs.joinpath(dirname, prefix .. vim.fn.strftime('%Y-%m-%d', date)) .. suffix
-  M.open_absolute(name)
+
+  if not nearest then
+    if not forward then
+      vim.notify('No earlier note', vim.log.levels.INFO)
+      return
+    end
+    -- Nothing later exists: create the next day's note, e.g. to plan tomorrow.
+    local date = vim.fn.strptime('%Y-%m-%d', datebit) + 24 * 60 * 60
+    nearest = vim.fn.strftime('%Y-%m-%d', date)
+  end
+
+  M.open_absolute(vim.fs.joinpath(dirname, prefix .. nearest .. suffix))
 end
 
---- Open yesterday's note from a date-named file in the same directory
+--- Open the previous existing date-named note in the same directory
 function M.daily_open_yesterday()
   M.daily_open_adjacent(false)
 end
 
---- Open tomorrow's note
+--- Open the next existing date-named note, or create the next day's note if there is none
 function M.daily_open_tomorrow()
   M.daily_open_adjacent(true)
 end

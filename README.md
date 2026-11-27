@@ -228,8 +228,8 @@ If `map_keys = true`, the plugin sets:
 | Key            | Action                                        |
 |----------------|-----------------------------------------------|
 | `<leader>nt`   | Open/create today’s note (`:NotesToday`)      |
-| `<leader>np`   | Open yesterday’s note (from a dated file)     |
-| `<leader>nn`   | Open tomorrow’s note (from a dated file)      |
+| `<leader>np`   | Open previous dated note                      |
+| `<leader>nn`   | Open next dated note                          |
 | `<leader>no`   | Open notes directory (`:Notes`)               |
 | `<leader>ng`   | Grep notes with Telescope                     |
 | `<leader>ns`   | Sync notes (`:NotesSync`)                     |
@@ -258,8 +258,11 @@ end, { desc = "Today note (work)" })
 - **Daily notes**
   - `daily_open_today(subdir?)` builds `subdir/YYYY-MM-DD` and appends `file_extension`.
   - The `:NotesToday` command passes its optional argument to `daily_open_today()`.
-  - Yesterday/tomorrow navigation (`<leader>np`/`<leader>nn`) works on any file whose name
+  - Previous/next navigation (`<leader>np`/`<leader>nn`) works on any file whose name
     contains a `YYYY-MM-DD` date component — not just plain date files.
+  - It jumps to the nearest note that exists in the same directory with the same name around the
+    date, skipping days without a note. If there is no later note, `<leader>nn` creates the next
+    day's note; if there is no earlier note, `<leader>np` does nothing.
 
 - **Sync engine**  
   - Serialized: only one Git job runs at a time; a `:NotesSync` requested
@@ -292,8 +295,8 @@ paths.is_notes_buffer()    -- -> true/false (is current buffer inside notes root
 
 note.open("project/idea-1")          -- open note relative to notes root
 note.daily_open_today("work")        -- open today’s note (optional subdir override)
-note.daily_open_yesterday()          -- open yesterday’s note (from current dated buffer)
-note.daily_open_tomorrow()           -- open tomorrow’s note (from current dated buffer)
+note.daily_open_yesterday()          -- open previous existing dated note
+note.daily_open_tomorrow()           -- open next dated note (creates next day if none)
 note.open_date("2025-08-24")         -- open note for a specific date in active path
 note.capture("text")                 -- append timestamped entry to today’s note
 note.open_notes_dir()                -- browse active path (Telescope if available)
