@@ -22,12 +22,34 @@ function M.open_absolute(filepath)
     end
   end
 
-  vim.cmd('edit ' .. vim.fn.fnameescape(filepath))
+  -- Reuse an existing buffer for this note: `:edit` on an already-open, modified
+  -- buffer would fail with E37 (it means "reload from disk").
+  local existing
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_get_name(b) == filepath then
+      existing = b
+      break
+    end
+  end
+  if existing then
+    if existing ~= vim.api.nvim_get_current_buf() then
+      vim.api.nvim_win_set_buf(0, existing)
+    end
+    vim.bo[existing].buflisted = true
+  else
+    vim.cmd('edit ' .. vim.fn.fnameescape(filepath))
+  end
   if vim.fn.filereadable(filepath) == 1 then
     return filepath
   end
 
   local bufnr = vim.api.nvim_get_current_buf()
+  -- An unsaved new note may already be open in this buffer; don't overwrite it.
+  local lines_now = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  if #lines_now > 1 or lines_now[1] ~= '' then
+    return filepath
+  end
+
   local name = vim.fs.basename(filepath)
   name = name:gsub('%..*$', '')
 
