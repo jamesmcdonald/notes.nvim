@@ -16,6 +16,7 @@ local defaults = {
     grep_notes = '<leader>ng',
     sync_notes = '<leader>ns',
     capture = '<leader>nc',
+    move_note = '<leader>nm',
   },
   quit_delay_seconds = 10,
 }

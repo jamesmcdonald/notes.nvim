@@ -53,6 +53,18 @@ function M.register()
     desc = 'Open the notes directory',
   })
 
+  vim.api.nvim_create_user_command('NotesMove', function(args)
+    require('notes.note').move(args.args)
+  end, {
+    desc = 'Move the current note to another folder',
+    nargs = '?',
+    complete = function(arglead)
+      return vim.tbl_filter(function(name)
+        return name:sub(1, #arglead) == arglead
+      end, require('notes.note').folders())
+    end,
+  })
+
   vim.api.nvim_create_user_command('NotesSync', require('notes.git').sync_notes, {
     desc = 'Sync notes with git',
   })

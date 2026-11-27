@@ -186,6 +186,106 @@ function M.capture(text)
   end
 end
 
+--- List folders under the notes root (relative paths), configured paths first, '.' (root) last.
+--- @return string[]
+function M.folders()
+  local root = require('notes.paths').getdir()
+  if not root then
+    return {}
+  end
+  local result, seen = {}, {}
+  for _, e in ipairs(require('notes.paths').entries()) do
+    table.insert(result, e.name)
+    seen[e.name] = true
+  end
+  local others = {}
+  for name, type in
+    vim.fs.dir(root, {
+      depth = 5,
+      skip = function(dir)
+        return not vim.fs.basename(dir):match '^%.'
+      end,
+    })
+  do
+    if type == 'directory' and not vim.fs.basename(name):match '^%.' and not seen[name] then
+      table.insert(others, name)
+    end
+  end
+  table.sort(others)
+  vim.list_extend(result, others)
+  table.insert(result, '.')
+  return result
+end
+
+--- Move the current note into another folder under the notes root.
+--- Without a target, prompts with vim.ui.select.
+--- @param target? string folder relative to the notes root ('.' for the root)
+function M.move(target)
+  local paths = require 'notes.paths'
+  local root = paths.getdir()
+  local buf = vim.api.nvim_get_current_buf()
+  local src = vim.api.nvim_buf_get_name(buf)
+  if not root or src == '' or vim.fn.isdirectory(src) == 1 or not paths.is_notes_buffer(buf) then
+    vim.notify('Current buffer is not a note', vim.log.levels.ERROR)
+    return
+  end
+
+  if not target or target == '' then
+    vim.ui.select(M.folders(), { prompt = 'Move ' .. vim.fs.basename(src) .. ' to:' }, function(choice)
+      if choice then
+        M.move(choice)
+      end
+    end)
+    return
+  end
+
+  target = target:gsub('^/+', ''):gsub('/+$', '')
+  if target == '' then
+    target = '.'
+  end
+  if vim.tbl_contains(vim.split(target, '/', { plain = true }), '..') then
+    vim.notify('Folder must be inside the notes directory: ' .. target, vim.log.levels.ERROR)
+    return
+  end
+
+  local destdir = target == '.' and root or vim.fs.joinpath(root, target)
+  local dest = vim.fs.joinpath(destdir, vim.fs.basename(src))
+  if dest == src then
+    vim.notify('Note is already in ' .. target, vim.log.levels.INFO)
+    return
+  end
+  if vim.uv.fs_stat(dest) then
+    vim.notify('Already exists: ' .. dest, vim.log.levels.ERROR)
+    return
+  end
+  if vim.fn.isdirectory(destdir) == 0 and vim.fn.mkdir(destdir, 'p') == 0 then
+    vim.notify('Failed to create ' .. destdir, vim.log.levels.ERROR)
+    return
+  end
+
+  if vim.uv.fs_stat(src) then
+    local ok, err = vim.uv.fs_rename(src, dest)
+    if not ok then
+      vim.notify('Move failed: ' .. err, vim.log.levels.ERROR)
+      return
+    end
+  end
+
+  -- Rename the buffer in place (keeps cursor, undo and windows), then write it at
+  -- the new path so unsaved changes land there and auto_sync picks up the move.
+  vim.api.nvim_buf_set_name(buf, dest)
+  vim.api.nvim_buf_call(buf, function()
+    vim.cmd 'silent write!'
+  end)
+  -- Renaming leaves an unlisted buffer behind for the old name; drop it.
+  local old = vim.fn.bufnr(src)
+  if old ~= -1 and old ~= buf then
+    vim.api.nvim_buf_delete(old, { force = true })
+  end
+
+  vim.notify('Moved to ' .. dest:sub(#root + 2), vim.log.levels.INFO)
+end
+
 --- Open the notes directory in a file explorer or telescope.
 function M.open_notes_dir()
   local notesdir = require('notes.paths').get_active_path()

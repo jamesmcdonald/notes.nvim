@@ -65,6 +65,7 @@ These are the defaults as implemented:
     grep_notes     = "<leader>ng",
     sync_notes     = "<leader>ns",
     capture        = "<leader>nc",
+    move_note      = "<leader>nm",
   },
   quit_delay_seconds = 10,
 }
@@ -120,6 +121,12 @@ require(“notes”).setup({
 - `:Notes`
   Open the active notes path. If **telescope.nvim** is installed, uses
   `telescope.builtin.find_files`. Otherwise `:edit` the dir.
+
+- `:NotesMove [folder]`
+  Move the current note into `folder` (relative to `directory`, created if missing; `.` is the
+  root). Without an argument, pick from a list with configured paths first. Completes existing
+  folders. The buffer is renamed in place, so cursor, undo history and windows are kept, and it is
+  written at the new path (which triggers `auto_sync`). Refuses to overwrite an existing file.
 
 - `:NotesSync`
   Git sync for the notes repo (non-blocking):
@@ -254,6 +261,7 @@ If `map_keys = true`, the plugin sets:
 | `<leader>ng`   | Grep notes with Telescope                     |
 | `<leader>ns`   | Sync notes (`:NotesSync`)                     |
 | `<leader>nc`   | Capture to today’s note (normal + visual)     |
+| `<leader>nm`   | Move the current note to a folder             |
 
 You can disable mappings with `map_keys = false` and add your own:
 
@@ -319,6 +327,8 @@ note.daily_open_yesterday()          -- open previous existing dated note
 note.daily_open_tomorrow()           -- open next dated note (creates next day if none)
 note.open_date("2025-08-24")         -- open note for a specific date in active path
 note.capture("text")                 -- append timestamped entry to today’s note
+note.move("work")                    -- move current note to a folder (prompts if omitted)
+note.folders()                       -- -> folders under the notes root
 note.open_notes_dir()                -- browse active path (Telescope if available)
 note.grep_notes()                    -- grep active path with Telescope live_grep
 

@@ -63,6 +63,15 @@ function M.apply()
       silent = true,
     })
   end
+  if keymaps.move_note then
+    vim.keymap.set('n', keymaps.move_note, function()
+      require('notes.note').move()
+    end, {
+      desc = 'Move the current note to another folder',
+      noremap = true,
+      silent = true,
+    })
+  end
   if keymaps.capture then
     vim.keymap.set('n', keymaps.capture, function()
       vim.ui.input({ prompt = 'Capture: ' }, function(input)
